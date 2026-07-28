@@ -104,6 +104,138 @@ def get_current_user_favorites():
         ]
     }), 200
 
+@app.route('/favorite/planet/<int:planet_id>', methods=['POST'])
+def add_favorite_planet(planet_id):
+    user = db.session.get(User, CURRENT_USER_ID)
+
+    if user is None:
+        return jsonify({
+            "message": "Usuario actual no encontrado"
+        }), 404
+
+    planet = db.session.get(Planet, planet_id)
+
+    if planet is None:
+        return jsonify({
+            "message": "Planeta no encontrado"
+        }), 404
+
+    existing_favorite = db.session.execute(
+        db.select(Favorite).where(
+            Favorite.user_id == CURRENT_USER_ID,
+            Favorite.planet_id == planet_id
+        )
+    ).scalar_one_or_none()
+
+    if existing_favorite is not None:
+        return jsonify({
+            "message": "El planeta ya está en favoritos"
+        }), 409
+
+    favorite = Favorite(
+        user_id=CURRENT_USER_ID,
+        planet_id=planet_id
+    )
+
+    db.session.add(favorite)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Planeta añadido a favoritos",
+        "favorite": favorite.serialize()
+    }), 201
+
+
+@app.route('/favorite/people/<int:people_id>', methods=['POST'])
+def add_favorite_people(people_id):
+    user = db.session.get(User, CURRENT_USER_ID)
+
+    if user is None:
+        return jsonify({
+            "message": "Usuario actual no encontrado"
+        }), 404
+
+    person = db.session.get(People, people_id)
+
+    if person is None:
+        return jsonify({
+            "message": "Personaje no encontrado"
+        }), 404
+
+    existing_favorite = db.session.execute(
+        db.select(Favorite).where(
+            Favorite.user_id == CURRENT_USER_ID,
+            Favorite.people_id == people_id
+        )
+    ).scalar_one_or_none()
+
+    if existing_favorite is not None:
+        return jsonify({
+            "message": "El personaje ya está en favoritos"
+        }), 409
+
+    favorite = Favorite(
+        user_id=CURRENT_USER_ID,
+        people_id=people_id
+    )
+
+    db.session.add(favorite)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Personaje añadido a favoritos",
+        "favorite": favorite.serialize()
+    }), 201
+
+@app.route(
+    '/favorite/planet/<int:planet_id>',
+    methods=['DELETE']
+)
+def delete_favorite_planet(planet_id):
+    favorite = db.session.execute(
+        db.select(Favorite).where(
+            Favorite.user_id == CURRENT_USER_ID,
+            Favorite.planet_id == planet_id
+        )
+    ).scalar_one_or_none()
+
+    if favorite is None:
+        return jsonify({
+            "message": "El planeta no está en favoritos"
+        }), 404
+
+    db.session.delete(favorite)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Planeta eliminado de favoritos"
+    }), 200
+
+
+@app.route(
+    '/favorite/people/<int:people_id>',
+    methods=['DELETE']
+)
+def delete_favorite_people(people_id):
+    favorite = db.session.execute(
+        db.select(Favorite).where(
+            Favorite.user_id == CURRENT_USER_ID,
+            Favorite.people_id == people_id
+        )
+    ).scalar_one_or_none()
+
+    if favorite is None:
+        return jsonify({
+            "message": "El personaje no está en favoritos"
+        }), 404
+
+    db.session.delete(favorite)
+    db.session.commit()
+
+    return jsonify({
+        "message": "Personaje eliminado de favoritos"
+    }), 200
+
 # this only runs if `$ python src/app.py` is executed
 if __name__ == '__main__':
     PORT = int(os.environ.get('PORT', 3000))
