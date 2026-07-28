@@ -8,7 +8,7 @@ from flask_swagger import swagger
 from flask_cors import CORS
 from utils import APIException, generate_sitemap
 from admin import setup_admin
-from models import db, User, People, Planet
+from models import db, User, People, Planet, Favorite
 #from models import Person
 
 app = Flask(__name__)
@@ -25,6 +25,7 @@ MIGRATE = Migrate(app, db)
 db.init_app(app)
 CORS(app)
 setup_admin(app)
+CURRENT_USER_ID = 1
 
 # Handle/serialize errors like a JSON object
 @app.errorhandler(APIException)
@@ -76,6 +77,32 @@ def get_one_planet(planet_id):
         }), 404
 
     return jsonify(planet.serialize()), 200
+
+@app.route('/users', methods=['GET'])
+def get_all_users():
+    users = db.session.execute(
+        db.select(User).order_by(User.id)
+    ).scalars().all()
+
+    return jsonify([user.serialize() for user in users]), 200
+
+
+@app.route('/users/favorites', methods=['GET'])
+def get_current_user_favorites():
+    user = db.session.get(User, CURRENT_USER_ID)
+
+    if user is None:
+        return jsonify({
+            "message": "Usuario actual no encontrado"
+        }), 404
+
+    return jsonify({
+        "user_id": user.id,
+        "favorites": [
+            favorite.serialize()
+            for favorite in user.favorites
+        ]
+    }), 200
 
 # this only runs if `$ python src/app.py` is executed
 if __name__ == '__main__':
