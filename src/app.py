@@ -8,7 +8,7 @@ from flask_swagger import swagger
 from flask_cors import CORS
 from utils import APIException, generate_sitemap
 from admin import setup_admin
-from models import db, User
+from models import db, User, People, Planet
 #from models import Person
 
 app = Flask(__name__)
@@ -36,14 +36,46 @@ def handle_invalid_usage(error):
 def sitemap():
     return generate_sitemap(app)
 
-@app.route('/user', methods=['GET'])
-def handle_hello():
+@app.route('/people', methods=['GET'])
+def get_all_people():
+    people = db.session.execute(
+        db.select(People).order_by(People.id)
+    ).scalars().all()
 
-    response_body = {
-        "msg": "Hello, this is your GET /user response "
-    }
+    return jsonify([person.serialize() for person in people]), 200
 
-    return jsonify(response_body), 200
+
+@app.route('/people/<int:people_id>', methods=['GET'])
+def get_one_person(people_id):
+    person = db.session.get(People, people_id)
+
+    if person is None:
+        return jsonify({
+            "message": "Personaje no encontrado"
+        }), 404
+
+    return jsonify(person.serialize()), 200
+
+
+@app.route('/planets', methods=['GET'])
+def get_all_planets():
+    planets = db.session.execute(
+        db.select(Planet).order_by(Planet.id)
+    ).scalars().all()
+
+    return jsonify([planet.serialize() for planet in planets]), 200
+
+
+@app.route('/planets/<int:planet_id>', methods=['GET'])
+def get_one_planet(planet_id):
+    planet = db.session.get(Planet, planet_id)
+
+    if planet is None:
+        return jsonify({
+            "message": "Planeta no encontrado"
+        }), 404
+
+    return jsonify(planet.serialize()), 200
 
 # this only runs if `$ python src/app.py` is executed
 if __name__ == '__main__':
